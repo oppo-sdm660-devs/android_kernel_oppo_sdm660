@@ -140,8 +140,21 @@ struct ion_flush_data {
 
 #define ION_IOC_CUSTOM		_IOWR(ION_IOC_MAGIC, 6, struct ion_custom_data)
 
-long ion_legacy_cache_ioctl(unsigned int cmd, ion_user_handle_t handle,
-			    int fd, unsigned int offset, unsigned int length);
+struct file;
+struct inode;
+struct dma_buf;
+
+int ion_legacy_open(struct inode *inode, struct file *file);
+int ion_legacy_release(struct inode *inode, struct file *file);
+struct dma_buf *ion_legacy_handle_get(struct file *file, int id);
+bool ion_legacy_buffer_is_ion(struct dma_buf *dmabuf);
+int ion_legacy_alloc_ioctl(struct file *file, size_t len, size_t align,
+			   unsigned int heap_id_mask, unsigned int flags,
+			   int __user *user_handle);
+long ion_legacy_ioctl(struct file *file, unsigned int cmd, unsigned long arg);
+long ion_legacy_cache_ioctl(struct file *file, unsigned int cmd,
+			    ion_user_handle_t handle, int fd,
+			    unsigned int offset, unsigned int length);
 
 #endif /* CONFIG_ION_LEGACY */
 

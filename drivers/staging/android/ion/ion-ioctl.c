@@ -23,9 +23,6 @@ union ion_ioctl_arg {
 #ifdef CONFIG_ION_LEGACY
 	struct ion_custom_data custom;
 	struct ion_flush_data flush_data;
-	struct ion_fd_data fd;
-	struct ion_old_allocation_data old_allocation;
-	struct ion_handle_data handle;
 #endif
 };
 
@@ -54,7 +51,6 @@ static unsigned int ion_ioctl_dir(unsigned int cmd)
 	case ION_IOC_INV_CACHES:
 	case ION_IOC_CLEAN_INV_CACHES:
 	case ION_IOC_CUSTOM:
-	case ION_IOC_FREE:
 		return _IOC_WRITE;
 #endif
 	default:
@@ -63,12 +59,12 @@ static unsigned int ion_ioctl_dir(unsigned int cmd)
 }
 
 #ifdef CONFIG_ION_LEGACY
-long ion_legacy_cache_ioctl(unsigned int cmd, ion_user_handle_t handle,
-			    int fd, unsigned int offset, unsigned int length)
+long ion_legacy_cache_ioctl(struct file *file, unsigned int cmd,
+			    ion_user_handle_t handle, int fd,
+			    unsigned int offset, unsigned int length)
 {
 	struct dma_buf *dmabuf;
 	enum dma_data_direction direction;
-	int buffer_fd = fd >= 0 ? fd : handle;
 	int ret;
 
 	switch (cmd) {
@@ -85,7 +81,10 @@ long ion_legacy_cache_ioctl(unsigned int cmd, ion_user_handle_t handle,
 		return -ENOTTY;
 	}
 
-	dmabuf = dma_buf_get(buffer_fd);
+	if (handle > 0)
+		dmabuf = ion_legacy_handle_get(file, handle);
+	else
+		dmabuf = dma_buf_get(fd);
 	if (IS_ERR(dmabuf))
 		return PTR_ERR(dmabuf);
 
@@ -104,7 +103,8 @@ out:
 	return ret;
 }
 
-static long ion_legacy_custom_ioctl(const struct ion_custom_data *custom)
+static long ion_legacy_custom_ioctl(struct file *file,
+				    const struct ion_custom_data *custom)
 {
 	struct ion_flush_data flush_data;
 
@@ -121,18 +121,28 @@ static long ion_legacy_custom_ioctl(const struct ion_custom_data *custom)
 			   sizeof(flush_data)))
 		return -EFAULT;
 
-	return ion_legacy_cache_ioctl(custom->cmd, flush_data.handle,
+	return ion_legacy_cache_ioctl(file, custom->cmd, flush_data.handle,
 				      flush_data.fd, flush_data.offset,
 				      flush_data.length);
 }
 #endif
-
 
 long ion_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 {
 	int ret = 0;
 	unsigned int dir;
 	union ion_ioctl_arg data;
+
+#ifdef CONFIG_ION_LEGACY
+	switch (cmd) {
+	case ION_OLD_IOC_ALLOC:
+	case ION_IOC_FREE:
+	case ION_IOC_SHARE:
+	case ION_IOC_MAP:
+	case ION_IOC_IMPORT:
+		return ion_legacy_ioctl(filp, cmd, arg);
+	}
+#endif
 
 	dir = ion_ioctl_dir(cmd);
 
@@ -205,45 +215,13 @@ long ion_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 	case ION_IOC_CLEAN_CACHES:
 	case ION_IOC_INV_CACHES:
 	case ION_IOC_CLEAN_INV_CACHES:
-		return ion_legacy_cache_ioctl(cmd, data.flush_data.handle,
+		return ion_legacy_cache_ioctl(filp, cmd,
+					      data.flush_data.handle,
 					      data.flush_data.fd,
 					      data.flush_data.offset,
 					      data.flush_data.length);
 	case ION_IOC_CUSTOM:
-		return ion_legacy_custom_ioctl(&data.custom);
-	case ION_OLD_IOC_ALLOC:
-	{
-		int fd;
-
-		fd = ion_alloc_fd(data.old_allocation.len,
-				  data.old_allocation.heap_id_mask,
-				  data.old_allocation.flags);
-		if (fd < 0)
-			return fd;
-
-		data.old_allocation.handle = fd;
-
-		break;
-	}
-	case ION_IOC_FREE:
-		/*
-		 * libion passes 0 as the handle to check for this ioctl's
-		 * existence and expects -ENOTTY on kernel 4.12+ as an indicator
-		 * of having a new ION ABI. We want to use new ION as much as
-		 * possible, so pretend that this ioctl doesn't exist when
-		 * libion checks for it.
-		 */
-		if (!data.handle.handle)
-			ret = -ENOTTY;
-
-		break;
-	case ION_IOC_SHARE:
-	case ION_IOC_MAP:
-		data.fd.fd = data.fd.handle;
-		break;
-	case ION_IOC_IMPORT:
-		data.fd.handle = data.fd.fd;
-		break;
+		return ion_legacy_custom_ioctl(filp, &data.custom);
 #endif
 	default:
 		return -ENOTTY;
