@@ -967,6 +967,8 @@ static const struct adc_channels adc7_chans_pmic[ADC_MAX_CHANNEL] = {
 };
 
 static const struct adc_channels adc_chans_rev2[ADC_MAX_CHANNEL] = {
+	[ADC_GPIO1]		= ADC_CHAN_VOLT("gpio1", 1,
+					SCALE_HW_CALIB_DEFAULT)
 	[ADC_REF_GND]		= ADC_CHAN_VOLT("ref_gnd", 1,
 					SCALE_HW_CALIB_DEFAULT)
 	[ADC_1P25VREF]		= ADC_CHAN_VOLT("vref_1p25", 1,

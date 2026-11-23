@@ -255,3 +255,13 @@
 };
 
 #include "oppo-camera-161xx.dtsi"
+
+&pm660_charger {
+	qcom,temp_little_cold_fastchg_current_ma_high = <1350>;
+	qcom,temp_little_cold_fastchg_current_ma_low = <800>;
+	qcom,temp_little_cold_fastchg_current_ma = <800>;
+	qcom,temp_cool_fastchg_current_ma_high = <1900>;
+	qcom,temp_cool_fastchg_current_ma_low = <1350>;
+	qcom,warm_bat_decidegc = <450>;
+	qcom,temp_warm_fastchg_current_ma = <800>;
+};

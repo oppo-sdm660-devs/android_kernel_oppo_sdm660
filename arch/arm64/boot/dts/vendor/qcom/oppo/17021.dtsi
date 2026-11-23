@@ -199,3 +199,26 @@
 };
 
 #include "oppo-camera-17021.dtsi"
+
+&pm660_charger {
+	qcom,iterm-ma = <200>;
+	qcom,batt_capacity_mah = <3880>;
+	qcom,temp_little_cold_fastchg_current_ma_high = <1850>;
+	qcom,temp_little_cold_fastchg_current_ma_low = <1100>;
+	qcom,temp_little_cold_fastchg_current_ma = <1100>;
+	qcom,temp_cool_fastchg_current_ma_high = <2000>;
+	qcom,temp_cool_fastchg_current_ma_low = <1850>;
+	qcom,temp_normal_fastchg_current_ma = <2000>;
+	qcom,temp_warm_fastchg_current_ma = <1100>;
+
+	qcom,usbid-gpio = <&tlmm 49 0>;
+	pinctrl-names = "chargerid_switch_active", "chargerid_switch_sleep",
+			"chargerid_switch_default", "usbid_active", "usbid_sleep";
+	pinctrl-3 = <&usbid_active>;
+	pinctrl-4 = <&usbid_sleep>;
+};
+
+&vooc_mcu {
+	qcom,vooc-low-temp = <120>;
+	qcom,vooc-fw-type = <4>;
+};

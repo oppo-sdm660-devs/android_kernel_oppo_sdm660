@@ -131,3 +131,8 @@
 };
 
 #include "oppo-camera-16051.dtsi"
+
+&vooc_mcu {
+	qcom,vooc-low-temp = <120>;
+	qcom,vooc-fw-type = <5>;
+};

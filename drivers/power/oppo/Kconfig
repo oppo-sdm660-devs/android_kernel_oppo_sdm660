@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config OPPO_MSM8998P_CHARGER
+	bool "OPPO PM660 charger and VOOC support"
+	depends on QPNP_SMB2=y && I2C=y && OF_GPIO
+	depends on EXTCON=y && IIO=y && REGULATOR && RTC_HCTOSYS
+	help
+	  Enable the OPPO charging policy, TI fuel gauge and STM8S VOOC
+	  controller used on OPPO SDM660 phones with a PM660 charger.
+
+if OPPO_MSM8998P_CHARGER
+
+config OPPO_CHECK_CHARGERID_VOLT
+	bool "Read OPPO charger identification voltage"
+
+config OPPO_SHORT_C_BATT_CHECK
+	bool "OPPO battery short-circuit monitoring"
+
+config OPPO_RTC_DET_SUPPORT
+	bool "Expose OPPO RTC reset and low battery indications"
+
+endif
